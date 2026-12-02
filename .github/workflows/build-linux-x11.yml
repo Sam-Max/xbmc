@@ -72,6 +72,7 @@ jobs:
             -DENABLE_INTERNAL_FFMPEG=ON \
             -DENABLE_INTERNAL_FLATBUFFERS=ON \
             -DENABLE_INTERNAL_FMT=ON \
+            -DENABLE_INTERNAL_NLOHMANNJSON=ON \
             -DENABLE_INTERNAL_SWIG=ON
 
       - name: Build
