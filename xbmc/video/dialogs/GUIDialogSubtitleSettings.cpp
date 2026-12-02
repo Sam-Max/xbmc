@@ -20,6 +20,7 @@
 #include "application/ApplicationComponents.h"
 #include "application/ApplicationPlayer.h"
 #include "cores/IPlayer.h"
+#include "dialogs/GUIDialogColorPicker.h"
 #include "dialogs/GUIDialogFileBrowser.h"
 #include "dialogs/GUIDialogYesNo.h"
 #include "filesystem/Directory.h"
@@ -53,6 +54,8 @@ using KODI::MEDIA::MediaSection;
 #define SETTING_SUBTITLE_ENABLE                "subtitles.enable"
 #define SETTING_SUBTITLE_DELAY                 "subtitles.delay"
 #define SETTING_SUBTITLE_STREAM                "subtitles.stream"
+#define SETTING_SUBTITLE_COLOR                 "subtitles.color"
+#define SETTING_SUBTITLE_OPACITY               "subtitles.opacity"
 #define SETTING_SUBTITLE_BROWSER               "subtitles.browser"
 #define SETTING_SUBTITLE_SEARCH                "subtitles.search"
 #define SETTING_MAKE_DEFAULT                   "audio.makedefault"
@@ -121,6 +124,12 @@ void CGUIDialogSubtitleSettings::OnSettingChanged(const std::shared_ptr<const CS
   {
     m_subtitleStream = std::static_pointer_cast<const CSettingInt>(setting)->GetValue();
     appPlayer->SetSubtitle(m_subtitleStream);
+  }
+  else if (settingId == SETTING_SUBTITLE_OPACITY)
+  {
+    const auto settings = CServiceBroker::GetSettingsComponent()->GetSettings();
+    settings->SetInt(CSettings::SETTING_SUBTITLES_OPACITY,
+                     std::static_pointer_cast<const CSettingInt>(setting)->GetValue());
   }
 }
 
@@ -236,6 +245,26 @@ void CGUIDialogSubtitleSettings::OnSettingAction(const std::shared_ptr<const CSe
       appPlayer->AddSubtitle(strPath);
       Close();
     }
+  }
+  else if (settingId == SETTING_SUBTITLE_COLOR)
+  {
+    auto dialog = CServiceBroker::GetGUI()->GetWindowManager().GetWindow<CGUIDialogColorPicker>(
+        WINDOW_DIALOG_COLOR_PICKER);
+    if (!dialog)
+      return;
+
+    const auto settings = CServiceBroker::GetSettingsComponent()->GetSettings();
+    dialog->Reset();
+    dialog->SetHeading(
+        CVariant{CServiceBroker::GetResourcesComponent().GetLocalizeStrings().Get(737)});
+    dialog->LoadColors();
+    dialog->SetSelectedColor(settings->GetString(CSettings::SETTING_SUBTITLES_COLOR));
+    dialog->Open();
+
+    if (!dialog->IsConfirmed())
+      return;
+
+    settings->SetString(CSettings::SETTING_SUBTITLES_COLOR, dialog->GetSelectedColor());
   }
   else if (settingId == SETTING_SUBTITLE_SEARCH)
   {
@@ -355,6 +384,14 @@ void CGUIDialogSubtitleSettings::InitializeSettings()
   // subtitle stream setting
   if (SupportsSubtitleFeature(IPlayerSubtitleCaps::SELECT_STREAM))
     AddSubtitleStreams(groupSubtitles, SETTING_SUBTITLE_STREAM);
+
+  // subtitle appearance settings (global settings shared by all videos)
+  const auto settings = CServiceBroker::GetSettingsComponent()->GetSettings();
+  AddButton(groupSubtitles, SETTING_SUBTITLE_COLOR, 737, SettingLevel::Basic, "", false, true,
+            36188);
+  AddPercentageSlider(groupSubtitles, SETTING_SUBTITLE_OPACITY, 752, SettingLevel::Basic,
+                      settings->GetInt(CSettings::SETTING_SUBTITLES_OPACITY), 752, 1, -1,
+                      usePopup, false, true, 36295);
 
   // subtitle browser setting
   if (SupportsSubtitleFeature(IPlayerSubtitleCaps::EXTERNAL))
