@@ -69,6 +69,7 @@ jobs:
             -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DENABLE_AIRTUNES=OFF \
             -DENABLE_TESTING=OFF \
+            -DENABLE_INTERNAL_FFMPEG=ON \
             -DENABLE_INTERNAL_FSTRCMP=ON \
             -DENABLE_INTERNAL_SWIG=ON
 
