@@ -43,7 +43,7 @@ jobs:
             libgtest-dev libiso9660-dev libjpeg-dev liblcms2-dev liblirc-dev \
             libltdl-dev liblzo2-dev libmicrohttpd-dev libnfs-dev libogg-dev \
             libpcre2-dev libplist-dev libpng-dev libpulse-dev libsmbclient-dev \
-            libsqlite3-dev libssl-dev libtag1-dev libtiff-dev libtinyxml2-dev \
+            libsqlite3-dev libssl-dev libtag1-dev libtiff-dev libtinyxml-dev libtinyxml2-dev \
             libtool libudev-dev libunistring-dev libva-dev libvdpau-dev \
             libvorbis-dev libxkbcommon-dev libxmu-dev libxrandr-dev \
             libxslt1-dev libxt-dev zlib1g-dev
