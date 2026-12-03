@@ -121,7 +121,8 @@ jobs:
         run: rm -rf "$TARBALLS_DIR"
 
       - name: Configure Kodi (CMake)
-        run: make -C tools/depends/target/cmakebuildsys BUILD_DIR="$HOME/kodi-build"
+        # Python is disabled: CMake looks for a static libpython that the Android depends build does not produce.
+        run: make -C tools/depends/target/cmakebuildsys BUILD_DIR="$HOME/kodi-build" CMAKE_EXTRA_ARGUMENTS="-DENABLE_PYTHON=OFF"
 
       - name: Build Kodi
         run: cmake --build "$HOME/kodi-build" --parallel "$(nproc)"
