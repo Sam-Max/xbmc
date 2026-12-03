@@ -18,6 +18,7 @@ env:
   BUILD_TOOLS_VERSION: 37.0.0
   TARBALLS_DIR: ${{ github.workspace }}/../xbmc-tarballs
   DEPENDS_PREFIX: ${{ github.workspace }}/../xbmc-depends
+  STAMPS_TAR: ${{ runner.temp }}/depends-stamps.tar
 
 jobs:
   build:
@@ -59,6 +60,28 @@ jobs:
             -dname "CN=Android Debug,O=Android,C=US" -keypass android -storepass android \
             -keyalg RSA -keysize 2048 -validity 10000
 
+      # Cache key depends on tools/depends, so a changed dependency tree never reuses old state.
+      - name: Restore dependency state
+        id: restore-deps
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ${{ env.TARBALLS_DIR }}
+            ${{ env.DEPENDS_PREFIX }}
+            ${{ env.STAMPS_TAR }}
+          key: android-armv7-state-v1-${{ hashFiles('tools/depends/**') }}-none
+          restore-keys: |
+            android-armv7-state-v1-${{ hashFiles('tools/depends/**') }}-
+
+      - name: Unpack dependency build markers
+        run: |
+          if [ -f "$STAMPS_TAR" ]; then
+            tar -xf "$STAMPS_TAR" -C tools/depends
+            echo "restored build markers"
+          else
+            echo "no cached build markers"
+          fi
+
       - name: Configure dependencies
         working-directory: tools/depends
         run: |
@@ -76,6 +99,23 @@ jobs:
           set -o pipefail
           make -j"$(nproc)" 2>&1 | tee "$RUNNER_TEMP/depends.log"
           grep -q "Dependencies built successfully" "$RUNNER_TEMP/depends.log"
+
+      - name: Pack dependency build markers
+        if: always()
+        run: |
+          cd tools/depends
+          find . \( -name '.installed-*' -o -name '.configured-*' \) -print0 \
+            | tar --null -cf "$STAMPS_TAR" --files-from=- || echo "no markers to pack"
+
+      - name: Save dependency state
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ${{ env.TARBALLS_DIR }}
+            ${{ env.DEPENDS_PREFIX }}
+            ${{ env.STAMPS_TAR }}
+          key: android-armv7-state-v1-${{ hashFiles('tools/depends/**') }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Remove downloaded tarballs
         run: rm -rf "$TARBALLS_DIR"
