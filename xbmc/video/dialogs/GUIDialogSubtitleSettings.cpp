@@ -56,6 +56,7 @@ using KODI::MEDIA::MediaSection;
 #define SETTING_SUBTITLE_STREAM                "subtitles.stream"
 #define SETTING_SUBTITLE_COLOR                 "subtitles.color"
 #define SETTING_SUBTITLE_OPACITY               "subtitles.opacity"
+#define SETTING_SUBTITLE_FONTSIZE              "subtitles.fontsize"
 #define SETTING_SUBTITLE_BROWSER               "subtitles.browser"
 #define SETTING_SUBTITLE_SEARCH                "subtitles.search"
 #define SETTING_MAKE_DEFAULT                   "audio.makedefault"
@@ -129,6 +130,12 @@ void CGUIDialogSubtitleSettings::OnSettingChanged(const std::shared_ptr<const CS
   {
     const auto settings = CServiceBroker::GetSettingsComponent()->GetSettings();
     settings->SetInt(CSettings::SETTING_SUBTITLES_OPACITY,
+                     std::static_pointer_cast<const CSettingInt>(setting)->GetValue());
+  }
+  else if (settingId == SETTING_SUBTITLE_FONTSIZE)
+  {
+    const auto settings = CServiceBroker::GetSettingsComponent()->GetSettings();
+    settings->SetInt(CSettings::SETTING_SUBTITLES_FONTSIZE,
                      std::static_pointer_cast<const CSettingInt>(setting)->GetValue());
   }
 }
@@ -392,6 +399,9 @@ void CGUIDialogSubtitleSettings::InitializeSettings()
   AddPercentageSlider(groupSubtitles, SETTING_SUBTITLE_OPACITY, 752, SettingLevel::Basic,
                       settings->GetInt(CSettings::SETTING_SUBTITLES_OPACITY), 752, 1, -1,
                       usePopup, false, true, 36295);
+  AddSpinner(groupSubtitles, SETTING_SUBTITLE_FONTSIZE, 289, SettingLevel::Basic,
+             settings->GetInt(CSettings::SETTING_SUBTITLES_FONTSIZE), 12, 2, 74, -1, -1, false,
+             true, 36186);
 
   // subtitle browser setting
   if (SupportsSubtitleFeature(IPlayerSubtitleCaps::EXTERNAL))
