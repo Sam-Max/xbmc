@@ -99,6 +99,19 @@ jobs:
           make -j"$(nproc)" 2>&1 | tee "$RUNNER_TEMP/depends.log"
           grep -q "Dependencies built successfully" "$RUNNER_TEMP/depends.log"
 
+      # The depends build installs Android libraries under lib/android-<api>, which CMake does not search.
+      - name: Expose Android libraries in lib/
+        run: |
+          for dep in "$DEPENDS_PREFIX"/arm-linux-androideabi*; do
+            echo "== $dep"
+            find "$dep" \( -name 'libssl.a' -o -name 'libcrypto.a' \) | head
+            mkdir -p "$dep/lib"
+            for sub in "$dep"/lib/android-*; do
+              [ -d "$sub" ] && cp -n "$sub"/* "$dep/lib/" 2>/dev/null || true
+            done
+            ls "$dep/lib" | head -40
+          done
+
       - name: Pack dependency build markers
         if: always()
         run: |
