@@ -18,7 +18,6 @@ env:
   BUILD_TOOLS_VERSION: 37.0.0
   TARBALLS_DIR: ${{ github.workspace }}/../xbmc-tarballs
   DEPENDS_PREFIX: ${{ github.workspace }}/../xbmc-depends
-  STAMPS_TAR: ${{ runner.temp }}/depends-stamps.tar
 
 jobs:
   build:
@@ -68,15 +67,15 @@ jobs:
           path: |
             ${{ env.TARBALLS_DIR }}
             ${{ env.DEPENDS_PREFIX }}
-            ${{ env.STAMPS_TAR }}
+            ${{ runner.temp }}/depends-stamps.tar
           key: android-armv7-state-v1-${{ hashFiles('tools/depends/**') }}-none
           restore-keys: |
             android-armv7-state-v1-${{ hashFiles('tools/depends/**') }}-
 
       - name: Unpack dependency build markers
         run: |
-          if [ -f "$STAMPS_TAR" ]; then
-            tar -xf "$STAMPS_TAR" -C tools/depends
+          if [ -f "$RUNNER_TEMP/depends-stamps.tar" ]; then
+            tar -xf "$RUNNER_TEMP/depends-stamps.tar" -C tools/depends
             echo "restored build markers"
           else
             echo "no cached build markers"
@@ -105,7 +104,7 @@ jobs:
         run: |
           cd tools/depends
           find . \( -name '.installed-*' -o -name '.configured-*' \) -print0 \
-            | tar --null -cf "$STAMPS_TAR" --files-from=- || echo "no markers to pack"
+            | tar --null -cf "$RUNNER_TEMP/depends-stamps.tar" --files-from=- || echo "no markers to pack"
 
       - name: Save dependency state
         if: always()
@@ -114,7 +113,7 @@ jobs:
           path: |
             ${{ env.TARBALLS_DIR }}
             ${{ env.DEPENDS_PREFIX }}
-            ${{ env.STAMPS_TAR }}
+            ${{ runner.temp }}/depends-stamps.tar
           key: android-armv7-state-v1-${{ hashFiles('tools/depends/**') }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Remove downloaded tarballs
