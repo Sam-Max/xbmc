@@ -139,7 +139,10 @@ jobs:
 
       - name: Configure Kodi (CMake)
         # Python is disabled: CMake looks for a static libpython that the Android depends build does not produce.
-        run: make -C tools/depends/target/cmakebuildsys BUILD_DIR="$HOME/kodi-build" CMAKE_EXTRA_ARGUMENTS="-DENABLE_PYTHON=OFF"
+        # OpenSSL paths are given explicitly: the headers and libraries exist, but CMake's search does not find them.
+        run: |
+          DEP="$DEPENDS_PREFIX/arm-linux-androideabi-24-debug"
+          make -C tools/depends/target/cmakebuildsys BUILD_DIR="$HOME/kodi-build" CMAKE_EXTRA_ARGUMENTS="-DENABLE_PYTHON=OFF -DOPENSSL_INCLUDE_DIR=$DEP/include -DOPENSSL_CRYPTO_LIBRARY=$DEP/lib/libcrypto.a -DOPENSSL_SSL_LIBRARY=$DEP/lib/libssl.a"
 
       - name: Build Kodi
         run: cmake --build "$HOME/kodi-build" --parallel "$(nproc)"
