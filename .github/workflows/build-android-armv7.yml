@@ -1,8 +1,9 @@
 name: Build Kodi (Android armv7)
 
-# Manual only: a push must not start this long build.
+# Runs only for pushes to this branch whose commit message contains [build-android].
 on:
-  workflow_dispatch:
+  push:
+    branches: [subtitle-color-opacity]
 
 permissions:
   contents: read
@@ -20,6 +21,7 @@ env:
 
 jobs:
   depends:
+    if: contains(github.event.head_commit.message, '[build-android]')
     runs-on: ubuntu-24.04
     timeout-minutes: 360
 
