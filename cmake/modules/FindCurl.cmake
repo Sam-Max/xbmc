@@ -46,6 +46,9 @@ if(NOT TARGET ${APP_NAME_LC}::${CMAKE_FIND_PACKAGE_NAME})
                    -DCURL_DISABLE_SMB=OFF
                    -DCURL_USE_OPENSSL=ON
                    -DOPENSSL_ROOT_DIR=${DEPENDS_PATH}
+                   -DOPENSSL_INCLUDE_DIR=${DEPENDS_PATH}/include
+                   -DOPENSSL_CRYPTO_LIBRARY=${DEPENDS_PATH}/lib/libcrypto.a
+                   -DOPENSSL_SSL_LIBRARY=${DEPENDS_PATH}/lib/libssl.a
                    -DCURL_BROTLI=ON
                    -DCURL_ZSTD=ON
                    -DUSE_NGHTTP2=ON
