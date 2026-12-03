@@ -87,3 +87,15 @@ jobs:
 
       - name: Verify binary
         run: test -x build/kodi-x11 && file build/kodi-x11
+
+      - name: Stage install tree
+        run: |
+          DESTDIR="$PWD/stage" cmake --install build
+          tar -C stage -czf kodi-x11-stage.tar.gz .
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kodi-x11-subtitle-color
+          path: kodi-x11-stage.tar.gz
+          retention-days: 7
