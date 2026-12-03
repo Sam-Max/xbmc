@@ -1,0 +1,166 @@
+name: Build Kodi (Android armv7)
+
+# Manual only: a push must not start this long build.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-android-armv7-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  NDK_VERSION: 28.2.13676358
+  PLATFORM_VERSION: android-37.0
+  BUILD_TOOLS_VERSION: 37.0.0
+  TARBALLS_DIR: ${{ github.workspace }}/../xbmc-tarballs
+  DEPENDS_PREFIX: ${{ github.workspace }}/../xbmc-depends
+
+jobs:
+  depends:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            autoconf automake autopoint autotools-dev bison build-essential \
+            cmake curl default-jdk flex gawk gettext gperf lib32stdc++6 \
+            lib32z1 lib32z1-dev libcurl4-openssl-dev libtool meson nasm \
+            ninja-build pkg-config python3 texinfo unzip zip zlib1g-dev
+
+      - name: Install Android NDK and platform
+        run: |
+          SDKMANAGER="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          "$SDKMANAGER" "platforms;${PLATFORM_VERSION}" "build-tools;${BUILD_TOOLS_VERSION}" "ndk;${NDK_VERSION}"
+          ls "$ANDROID_SDK_ROOT/ndk/${NDK_VERSION}"
+
+      - name: Create debug keystore
+        run: |
+          mkdir -p ~/.android
+          keytool -genkey -keystore ~/.android/debug.keystore -v -alias androiddebugkey \
+            -dname "CN=Android Debug,O=Android,C=US" -keypass android -storepass android \
+            -keyalg RSA -keysize 2048 -validity 10000
+
+      - name: Restore dependency cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.TARBALLS_DIR }}
+            ${{ env.DEPENDS_PREFIX }}
+          key: android-armv7-depends-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            android-armv7-depends-
+          save-always: true
+
+      - name: Configure dependencies
+        working-directory: tools/depends
+        run: |
+          ./bootstrap
+          ./configure \
+            --with-tarballs="$TARBALLS_DIR" \
+            --host=arm-linux-androideabi \
+            --with-sdk-path="$ANDROID_SDK_ROOT" \
+            --with-ndk-path="$ANDROID_SDK_ROOT/ndk/$NDK_VERSION" \
+            --prefix="$DEPENDS_PREFIX"
+
+      - name: Build dependencies
+        working-directory: tools/depends
+        run: |
+          set -o pipefail
+          make -j"$(nproc)" 2>&1 | tee "$RUNNER_TEMP/depends.log"
+          grep -q "Dependencies built successfully" "$RUNNER_TEMP/depends.log"
+
+  app:
+    needs: depends
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            autoconf automake autopoint bison build-essential cmake curl \
+            default-jdk flex gawk gettext gperf lib32stdc++6 lib32z1 \
+            lib32z1-dev libtool meson nasm ninja-build pkg-config python3 \
+            texinfo unzip zip zlib1g-dev
+
+      - name: Install Android NDK and platform
+        run: |
+          SDKMANAGER="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          "$SDKMANAGER" "platforms;${PLATFORM_VERSION}" "build-tools;${BUILD_TOOLS_VERSION}" "ndk;${NDK_VERSION}"
+
+      - name: Create debug keystore
+        run: |
+          mkdir -p ~/.android
+          keytool -genkey -keystore ~/.android/debug.keystore -v -alias androiddebugkey \
+            -dname "CN=Android Debug,O=Android,C=US" -keypass android -storepass android \
+            -keyalg RSA -keysize 2048 -validity 10000
+
+      - name: Restore dependency cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.TARBALLS_DIR }}
+            ${{ env.DEPENDS_PREFIX }}
+          key: android-armv7-depends-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            android-armv7-depends-
+          fail-on-cache-miss: true
+
+      - name: Configure dependencies
+        working-directory: tools/depends
+        run: |
+          ./bootstrap
+          ./configure \
+            --with-tarballs="$TARBALLS_DIR" \
+            --host=arm-linux-androideabi \
+            --with-sdk-path="$ANDROID_SDK_ROOT" \
+            --with-ndk-path="$ANDROID_SDK_ROOT/ndk/$NDK_VERSION" \
+            --prefix="$DEPENDS_PREFIX"
+
+      - name: Configure Kodi (CMake)
+        run: make -C tools/depends/target/cmakebuildsys BUILD_DIR="$HOME/kodi-build"
+
+      - name: Build Kodi
+        run: cmake --build "$HOME/kodi-build" --parallel "$(nproc)"
+
+      - name: Package APK
+        run: |
+          make -C "$HOME/kodi-build" apk
+          find "$GITHUB_WORKSPACE" -maxdepth 1 -name "*.apk" -print
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: kodi-android-armv7
+          path: "*.apk"
+          if-no-files-found: error
+          retention-days: 7
