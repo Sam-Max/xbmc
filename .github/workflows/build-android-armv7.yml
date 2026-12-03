@@ -39,7 +39,7 @@ jobs:
       # Hash once before the build, which modifies tools/depends, so restore and save use the same key.
       - name: Compute dependency cache key
         id: key
-        run: echo "hash=${{ steps.key.outputs.hash }}" >> "$GITHUB_OUTPUT"
+        run: echo "hash=${{ hashFiles('tools/depends/**') }}" >> "$GITHUB_OUTPUT"
 
       - name: Install build dependencies
         run: |
