@@ -89,15 +89,22 @@ foreach(file IN LISTS package_files)
 endforeach()
 
 # Copy files to the location expected by the Android packaging scripts.
-add_custom_target(bundle
+set(BUNDLE_COMMANDS
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/tools/android/packaging/media
                                                ${CMAKE_BINARY_DIR}/tools/android/packaging/media
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/tools/android/packaging/xbmc/res
                                                ${CMAKE_BINARY_DIR}/tools/android/packaging/xbmc/res
-    COMMAND ${CMAKE_COMMAND} -E copy_directory ${DEPENDS_PATH}/lib/python${PYTHON_VERSION} ${libdir}/python${PYTHON_VERSION}
+)
+if(ENABLE_PYTHON)
+  list(APPEND BUNDLE_COMMANDS
+       COMMAND ${CMAKE_COMMAND} -E copy_directory ${DEPENDS_PATH}/lib/python${PYTHON_VERSION}
+                                                   ${libdir}/python${PYTHON_VERSION})
+endif()
+list(APPEND BUNDLE_COMMANDS
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${DEPENDS_PATH}/share/${APP_NAME_LC} ${datadir}/${APP_NAME_LC}
     COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:${APP_NAME_LC}>
                                      ${libdir}/${APP_NAME_LC}/$<TARGET_FILE_NAME:${APP_NAME_LC}>)
+add_custom_target(bundle ${BUNDLE_COMMANDS})
 add_dependencies(bundle ${APP_NAME_LC})
 
 # This function is used to prepare a prefix expected by the Android packaging
