@@ -2,8 +2,10 @@
 
 buildscript {
     repositories {
-        mavenCentral()
+        // Google first: the Android Gradle plugin is published there, and Maven Central's
+        // 429 (Too Many Requests) on shared runners fails the build instead of falling through.
         google()
+        mavenCentral()
     }
     dependencies {
         classpath 'com.android.tools.build:gradle:9.2.0'
@@ -15,7 +17,7 @@ buildscript {
 
 allprojects {
     repositories {
-        mavenCentral()
         google()
+        mavenCentral()
     }
 }
