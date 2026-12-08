@@ -13,6 +13,8 @@ concurrency:
 
 jobs:
   build:
+    # Only on manual runs or when the commit asks for it with [build-linux].
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build-linux]')
     runs-on: ubuntu-24.04
     timeout-minutes: 300
 
