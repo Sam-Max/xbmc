@@ -82,6 +82,9 @@ jobs:
         run: |
           if [ -f "$RUNNER_TEMP/depends-stamps.tar" ]; then
             tar -xf "$RUNNER_TEMP/depends-stamps.tar" -C tools/depends
+            # dummy-libxbmc writes into its build directory, which is not cached: its markers would
+            # claim it is built while the output is missing, so force it to build again.
+            rm -f tools/depends/target/dummy-libxbmc/.installed-* tools/depends/target/dummy-libxbmc/.configured-*
             echo "restored build markers"
           else
             echo "no cached build markers"
@@ -156,8 +159,19 @@ jobs:
         run: cmake --build "$HOME/kodi-build" --parallel "$(nproc)"
 
       - name: Package APK
+        # Gradle downloads its plugins from Maven Central, which answers 429 (Too Many Requests) to shared
+        # runners at times. Retry the whole apk target instead of failing the build on a transient error.
         run: |
-          make -C "$HOME/kodi-build" apk
+          for attempt in 1 2 3; do
+            if make -C "$HOME/kodi-build" apk; then
+              break
+            fi
+            if [ "$attempt" = 3 ]; then
+              exit 1
+            fi
+            echo "apk failed on attempt $attempt, retrying in 120 seconds"
+            sleep 120
+          done
           find "$GITHUB_WORKSPACE" -maxdepth 1 -name "*.apk" -print
 
       - name: Upload APK
