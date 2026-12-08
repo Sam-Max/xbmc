@@ -16,8 +16,9 @@ env:
   NDK_VERSION: 28.2.13676358
   PLATFORM_VERSION: android-37.0
   BUILD_TOOLS_VERSION: 37.0.0
-  TARBALLS_DIR: ${{ github.workspace }}/../xbmc-tarballs
-  DEPENDS_PREFIX: ${{ github.workspace }}/../xbmc-depends
+  # Sibling paths without "..": actions/cache rejects relative segments, so saves never happened.
+  TARBALLS_DIR: ${{ github.workspace }}-tarballs
+  DEPENDS_PREFIX: ${{ github.workspace }}-depends
 
 jobs:
   build:

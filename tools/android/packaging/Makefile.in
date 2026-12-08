@@ -94,7 +94,7 @@ java: res
 	mkdir -p xbmc/java/$(APP_PACKAGE_DIR) xbmc/obj
 	@cp -R xbmc/src/* xbmc/java/$(APP_PACKAGE_DIR)/
 
-package: libs python java
+package: libs @PACKAGE_PYTHON_TARGET@ java
 	@echo "Gradle build and sign..."
 	ANDROID_HOME=$(SDKROOT) ./gradlew assemble$(BUILD_TYPE)
 	@cp xbmc/build/outputs/apk/$(BUILD_TYPE_LC)/xbmc-$(BUILD_TYPE_LC).apk $(CMAKE_SOURCE_DIR)/@APP_NAME_LC@app-$(CPU)-$(BUILD_TYPE_LC).apk

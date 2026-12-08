@@ -1,6 +1,12 @@
 # Android packaging
 
 # Configure files into packaging environment.
+# The packaging Makefile's "python" target copies lib/python<ver>; it only exists when Python is enabled.
+if(ENABLE_PYTHON)
+  set(PACKAGE_PYTHON_TARGET python)
+else()
+  set(PACKAGE_PYTHON_TARGET)
+endif()
 configure_file(${CMAKE_SOURCE_DIR}/tools/android/packaging/Makefile.in
                ${CMAKE_BINARY_DIR}/tools/android/packaging/Makefile @ONLY)
 configure_file(${CMAKE_SOURCE_DIR}/tools/android/packaging/gradle.properties
