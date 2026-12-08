@@ -143,11 +143,14 @@ jobs:
         run: rm -rf "$TARBALLS_DIR"
 
       - name: Configure Kodi (CMake)
-        # Python is disabled: CMake looks for a static libpython that the Android depends build does not produce.
+        # The depends build produces Python 3.14 for the target (libpython3.14.a, include/python3.14, lib/python3.14)
+        # and a native Python 3.14 that can run on the runner. The explicit Python paths keep CMake from
+        # picking the runner's system Python 3.12.
         # OpenSSL paths are given explicitly: the headers and libraries exist, but CMake's search does not find them.
         run: |
           DEP="$DEPENDS_PREFIX/arm-linux-androideabi-24-debug"
-          make -C tools/depends/target/cmakebuildsys BUILD_DIR="$HOME/kodi-build" CMAKE_EXTRA_ARGUMENTS="-Dprefix=$HOME/kodi-build/install -DENABLE_PYTHON=OFF -DOPENSSL_INCLUDE_DIR=$DEP/include -DOPENSSL_CRYPTO_LIBRARY=$DEP/lib/libcrypto.a -DOPENSSL_SSL_LIBRARY=$DEP/lib/libssl.a"
+          NATIVE_PY="$DEPENDS_PREFIX/x86_64-linux-gnu-native/bin/python3.14"
+          make -C tools/depends/target/cmakebuildsys BUILD_DIR="$HOME/kodi-build" CMAKE_EXTRA_ARGUMENTS="-Dprefix=$HOME/kodi-build/install -DENABLE_PYTHON=ON -DPython3_EXECUTABLE=$NATIVE_PY -DPython3_INCLUDE_DIR=$DEP/include/python3.14 -DPython3_LIBRARY=$DEP/lib/libpython3.14.a -DOPENSSL_INCLUDE_DIR=$DEP/include -DOPENSSL_CRYPTO_LIBRARY=$DEP/lib/libcrypto.a -DOPENSSL_SSL_LIBRARY=$DEP/lib/libssl.a"
 
       - name: Build Kodi
         run: cmake --build "$HOME/kodi-build" --parallel "$(nproc)"
