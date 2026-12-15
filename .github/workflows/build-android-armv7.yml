@@ -59,11 +59,17 @@ jobs:
           ls "$ANDROID_SDK_ROOT/ndk/${NDK_VERSION}"
 
       - name: Create debug keystore
+        env:
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
         run: |
           mkdir -p ~/.android
-          keytool -genkey -keystore ~/.android/debug.keystore -v -alias androiddebugkey \
-            -dname "CN=Android Debug,O=Android,C=US" -keypass android -storepass android \
-            -keyalg RSA -keysize 2048 -validity 10000
+          if [ -n "$DEBUG_KEYSTORE_BASE64" ]; then
+            printf '%s' "$DEBUG_KEYSTORE_BASE64" | base64 -d > ~/.android/debug.keystore
+          else
+            keytool -genkey -keystore ~/.android/debug.keystore -v -alias androiddebugkey \
+              -dname "CN=Android Debug,O=Android,C=US" -keypass android -storepass android \
+              -keyalg RSA -keysize 2048 -validity 10000
+          fi
 
       # Cache key depends on tools/depends, so a changed dependency tree never reuses old state.
       - name: Restore dependency state
