@@ -49,6 +49,7 @@ private:
 
   void AddSubtitleStreams(const std::shared_ptr<CSettingGroup>& group,
                           const std::string& settingId);
+  void OpenColorPicker(const std::string& settingId, int label);
 
   int m_subtitleStream;
   bool m_subtitleVisible;

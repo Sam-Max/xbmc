@@ -34,8 +34,10 @@
 #include "settings/MediaSourceSettings.h"
 #include "settings/Settings.h"
 #include "settings/SettingsComponent.h"
+#include "settings/SubtitlesSettings.h"
 #include "settings/lib/Setting.h"
 #include "settings/lib/SettingDefinitions.h"
+#include "settings/lib/SettingDependency.h"
 #include "settings/lib/SettingsManager.h"
 #include "storage/MediaManager.h"
 #include "utils/FileUtils.h"
@@ -57,6 +59,14 @@ using KODI::MEDIA::MediaSection;
 #define SETTING_SUBTITLE_COLOR                 "subtitles.color"
 #define SETTING_SUBTITLE_OPACITY               "subtitles.opacity"
 #define SETTING_SUBTITLE_FONTSIZE              "subtitles.fontsize"
+#define SETTING_SUBTITLE_BORDERSIZE            "subtitles.bordersize"
+#define SETTING_SUBTITLE_BORDERCOLOR           "subtitles.bordercolor"
+#define SETTING_SUBTITLE_BACKGROUNDTYPE        "subtitles.backgroundtype"
+#define SETTING_SUBTITLE_BGCOLOR               "subtitles.bgcolor"
+#define SETTING_SUBTITLE_BGOPACITY             "subtitles.bgopacity"
+#define SETTING_SUBTITLE_SHADOWCOLOR           "subtitles.shadowcolor"
+#define SETTING_SUBTITLE_SHADOWOPACITY         "subtitles.shadowopacity"
+#define SETTING_SUBTITLE_SHADOWSIZE            "subtitles.shadowsize"
 #define SETTING_SUBTITLE_BROWSER               "subtitles.browser"
 #define SETTING_SUBTITLE_SEARCH                "subtitles.search"
 #define SETTING_MAKE_DEFAULT                   "audio.makedefault"
@@ -136,6 +146,36 @@ void CGUIDialogSubtitleSettings::OnSettingChanged(const std::shared_ptr<const CS
   {
     const auto settings = CServiceBroker::GetSettingsComponent()->GetSettings();
     settings->SetInt(CSettings::SETTING_SUBTITLES_FONTSIZE,
+                     std::static_pointer_cast<const CSettingInt>(setting)->GetValue());
+  }
+  else if (settingId == SETTING_SUBTITLE_BORDERSIZE)
+  {
+    const auto settings = CServiceBroker::GetSettingsComponent()->GetSettings();
+    settings->SetInt(CSettings::SETTING_SUBTITLES_BORDERSIZE,
+                     std::static_pointer_cast<const CSettingInt>(setting)->GetValue());
+  }
+  else if (settingId == SETTING_SUBTITLE_BACKGROUNDTYPE)
+  {
+    const auto settings = CServiceBroker::GetSettingsComponent()->GetSettings();
+    settings->SetInt(CSettings::SETTING_SUBTITLES_BACKGROUNDTYPE,
+                     std::static_pointer_cast<const CSettingInt>(setting)->GetValue());
+  }
+  else if (settingId == SETTING_SUBTITLE_BGOPACITY)
+  {
+    const auto settings = CServiceBroker::GetSettingsComponent()->GetSettings();
+    settings->SetInt(CSettings::SETTING_SUBTITLES_BGOPACITY,
+                     std::static_pointer_cast<const CSettingInt>(setting)->GetValue());
+  }
+  else if (settingId == SETTING_SUBTITLE_SHADOWOPACITY)
+  {
+    const auto settings = CServiceBroker::GetSettingsComponent()->GetSettings();
+    settings->SetInt(CSettings::SETTING_SUBTITLES_SHADOWOPACITY,
+                     std::static_pointer_cast<const CSettingInt>(setting)->GetValue());
+  }
+  else if (settingId == SETTING_SUBTITLE_SHADOWSIZE)
+  {
+    const auto settings = CServiceBroker::GetSettingsComponent()->GetSettings();
+    settings->SetInt(CSettings::SETTING_SUBTITLES_SHADOWSIZE,
                      std::static_pointer_cast<const CSettingInt>(setting)->GetValue());
   }
 }
@@ -255,23 +295,19 @@ void CGUIDialogSubtitleSettings::OnSettingAction(const std::shared_ptr<const CSe
   }
   else if (settingId == SETTING_SUBTITLE_COLOR)
   {
-    auto dialog = CServiceBroker::GetGUI()->GetWindowManager().GetWindow<CGUIDialogColorPicker>(
-        WINDOW_DIALOG_COLOR_PICKER);
-    if (!dialog)
-      return;
-
-    const auto settings = CServiceBroker::GetSettingsComponent()->GetSettings();
-    dialog->Reset();
-    dialog->SetHeading(
-        CVariant{CServiceBroker::GetResourcesComponent().GetLocalizeStrings().Get(737)});
-    dialog->LoadColors();
-    dialog->SetSelectedColor(settings->GetString(CSettings::SETTING_SUBTITLES_COLOR));
-    dialog->Open();
-
-    if (!dialog->IsConfirmed())
-      return;
-
-    settings->SetString(CSettings::SETTING_SUBTITLES_COLOR, dialog->GetSelectedColor());
+    OpenColorPicker(CSettings::SETTING_SUBTITLES_COLOR, 737);
+  }
+  else if (settingId == SETTING_SUBTITLE_BORDERCOLOR)
+  {
+    OpenColorPicker(CSettings::SETTING_SUBTITLES_BORDERCOLOR, 39160);
+  }
+  else if (settingId == SETTING_SUBTITLE_BGCOLOR)
+  {
+    OpenColorPicker(CSettings::SETTING_SUBTITLES_BGCOLOR, 745);
+  }
+  else if (settingId == SETTING_SUBTITLE_SHADOWCOLOR)
+  {
+    OpenColorPicker(CSettings::SETTING_SUBTITLES_SHADOWCOLOR, 39171);
   }
   else if (settingId == SETTING_SUBTITLE_SEARCH)
   {
@@ -284,6 +320,27 @@ void CGUIDialogSubtitleSettings::OnSettingAction(const std::shared_ptr<const CSe
   }
   else if (settingId == SETTING_MAKE_DEFAULT)
     Save();
+}
+
+void CGUIDialogSubtitleSettings::OpenColorPicker(const std::string& settingId, int label)
+{
+  auto dialog = CServiceBroker::GetGUI()->GetWindowManager().GetWindow<CGUIDialogColorPicker>(
+      WINDOW_DIALOG_COLOR_PICKER);
+  if (!dialog)
+    return;
+
+  const auto settings = CServiceBroker::GetSettingsComponent()->GetSettings();
+  dialog->Reset();
+  dialog->SetHeading(
+      CVariant{CServiceBroker::GetResourcesComponent().GetLocalizeStrings().Get(label)});
+  dialog->LoadColors();
+  dialog->SetSelectedColor(settings->GetString(settingId));
+  dialog->Open();
+
+  if (!dialog->IsConfirmed())
+    return;
+
+  settings->SetString(settingId, dialog->GetSelectedColor());
 }
 
 bool CGUIDialogSubtitleSettings::Save()
@@ -394,6 +451,31 @@ void CGUIDialogSubtitleSettings::InitializeSettings()
 
   // subtitle appearance settings (global settings shared by all videos)
   const auto settings = CServiceBroker::GetSettingsComponent()->GetSettings();
+  const int backgroundTypeValue = settings->GetInt(CSettings::SETTING_SUBTITLES_BACKGROUNDTYPE);
+  const std::string boxType =
+      std::to_string(static_cast<int>(KODI::SUBTITLES::BackgroundType::BOX));
+  const std::string shadowType =
+      std::to_string(static_cast<int>(KODI::SUBTITLES::BackgroundType::SHADOW));
+  const std::string squareBoxType =
+      std::to_string(static_cast<int>(KODI::SUBTITLES::BackgroundType::SQUAREBOX));
+
+  const auto addVisibilityDependency = [this](const std::shared_ptr<CSetting>& setting,
+                                              const std::vector<std::string>& values,
+                                              bool negated = false)
+  {
+    if (!setting)
+      return;
+
+    CSettingDependency dependency(SettingDependencyType::Visible, GetSettingsManager());
+    for (const auto& value : values)
+    {
+      dependency.Or()->Add(std::make_shared<CSettingDependencyCondition>(
+          SETTING_SUBTITLE_BACKGROUNDTYPE, value, SettingDependencyOperator::Equals, negated,
+          GetSettingsManager()));
+    }
+    setting->SetDependencies({dependency});
+  };
+
   AddButton(groupSubtitles, SETTING_SUBTITLE_COLOR, 737, SettingLevel::Basic, "", false, true,
             36188);
   AddPercentageSlider(groupSubtitles, SETTING_SUBTITLE_OPACITY, 752, SettingLevel::Basic,
@@ -402,6 +484,56 @@ void CGUIDialogSubtitleSettings::InitializeSettings()
   AddSpinner(groupSubtitles, SETTING_SUBTITLE_FONTSIZE, 289, SettingLevel::Basic,
              settings->GetInt(CSettings::SETTING_SUBTITLES_FONTSIZE), 12, 2, 74, -1, -1, false,
              true, 36186);
+
+  auto borderSize = AddPercentageSlider(
+      groupSubtitles, SETTING_SUBTITLE_BORDERSIZE, 39159, SettingLevel::Basic,
+      settings->GetInt(CSettings::SETTING_SUBTITLES_BORDERSIZE), 39159, 1, -1, usePopup, false, true,
+      688);
+  auto borderColor =
+      AddButton(groupSubtitles, SETTING_SUBTITLE_BORDERCOLOR, 39160, SettingLevel::Basic, "", false,
+                true, 689);
+
+  TranslatableIntegerSettingOptions backgroundTypes;
+  backgroundTypes.emplace_back(39188,
+                               static_cast<int>(KODI::SUBTITLES::BackgroundType::NONE));
+  backgroundTypes.emplace_back(39166,
+                               static_cast<int>(KODI::SUBTITLES::BackgroundType::SHADOW));
+  backgroundTypes.emplace_back(39167,
+                               static_cast<int>(KODI::SUBTITLES::BackgroundType::BOX));
+  backgroundTypes.emplace_back(39168,
+                               static_cast<int>(KODI::SUBTITLES::BackgroundType::SQUAREBOX));
+  AddSpinner(groupSubtitles, SETTING_SUBTITLE_BACKGROUNDTYPE, 39165, SettingLevel::Basic,
+             backgroundTypeValue, backgroundTypes, false, true, 39169);
+
+  auto backgroundColor =
+      AddButton(groupSubtitles, SETTING_SUBTITLE_BGCOLOR, 745, SettingLevel::Basic, "", false, true,
+                36228);
+  auto backgroundOpacity = AddPercentageSlider(
+      groupSubtitles, SETTING_SUBTITLE_BGOPACITY, 746, SettingLevel::Basic,
+      settings->GetInt(CSettings::SETTING_SUBTITLES_BGOPACITY), 746, 1, -1, usePopup, false, true,
+      36230);
+
+  auto shadowColor =
+      AddButton(groupSubtitles, SETTING_SUBTITLE_SHADOWCOLOR, 39171, SettingLevel::Basic, "", false,
+                true, 691);
+  auto shadowOpacity = AddPercentageSlider(
+      groupSubtitles, SETTING_SUBTITLE_SHADOWOPACITY, 39172, SettingLevel::Basic,
+      settings->GetInt(CSettings::SETTING_SUBTITLES_SHADOWOPACITY), 39172, 1, -1, usePopup, false,
+      true, 692);
+  auto shadowSize = AddPercentageSlider(
+      groupSubtitles, SETTING_SUBTITLE_SHADOWSIZE, 39170, SettingLevel::Basic,
+      settings->GetInt(CSettings::SETTING_SUBTITLES_SHADOWSIZE), 39170, 1, -1, usePopup, false, true,
+      693);
+
+  // The border is replaced by the box background, and the background/shadow controls only apply
+  // to the background types that use them.
+  addVisibilityDependency(borderSize, {boxType}, true);
+  addVisibilityDependency(borderColor, {boxType}, true);
+  addVisibilityDependency(backgroundColor, {boxType, squareBoxType});
+  addVisibilityDependency(backgroundOpacity, {boxType, squareBoxType});
+  addVisibilityDependency(shadowColor, {shadowType, boxType});
+  addVisibilityDependency(shadowOpacity, {shadowType, boxType});
+  addVisibilityDependency(shadowSize, {shadowType, boxType});
 
   // subtitle browser setting
   if (SupportsSubtitleFeature(IPlayerSubtitleCaps::EXTERNAL))
